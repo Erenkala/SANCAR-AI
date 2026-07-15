@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SANCAR - Gelişmiş İş İstasyonu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-ambient: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 50%, #eff6ff 100%);
+            --panel-white: #ffffff;
+            --accent-blue: #0284c7;
+            --accent-blue-hover: #0369a1;
+            --accent-green: #0d9488;
+            --text-dark: #0f172a;
+            --text-gray: #475569;
+            --border-light: #f1f5f9;
+            --chat-bg: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background: var(--bg-ambient);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-dark);
+            overflow: hidden;
+        }
+
+        .dashboard-container {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            width: 95%;
+            max-width: 1300px;
+            height: 92vh;
+            border-radius: 32px;
+            box-shadow: 0 30px 70px rgba(15, 23, 42, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .sidebar {
+            width: 290px;
+            background: var(--panel-white);
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            padding: 35px 24px;
+        }
+
+        .logo-area {
+            font-size: 1.7rem;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: var(--text-dark);
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-area span {
+            color: var(--accent-blue);
+            background: #e0f2fe;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .nav-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-gray);
+            letter-spacing: 1.5px;
+            margin-bottom: 20px;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-gray);
+            transition: all 0.2s ease;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: #f0f9ff;
+            color: var(--accent-blue);
+        }
+
+        .system-status {
+            margin-top: auto;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid var(--border-light);
+        }
+
+        .status-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            background: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .status-desc {
+            font-size: 0.8rem;
+            color: var(--text-gray);
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fafbfc;
+            position: relative;
+        }
+
+        .workspace-header {
+            background: var(--panel-white);
+            padding: 24px 45px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .workspace-header h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .chat-timeline {
+            flex: 1;
+            padding: 45px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .message-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .message-row.user { align-self: flex-end; }
+        .message-row.bot { align-self: flex-start; width: 100%; }
+
+        .bubble {
+            padding: 22px 28px;
+            border-radius: 24px;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .user .bubble {
+            background: var(--accent-blue);
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 10px 25px rgba(2, 132, 199, 0.15);
+        }
+
+        .bot .bubble {
+            background: var(--panel-white);
+            color: var(--text-dark);
+            border-bottom-left-radius: 4px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
+
+        .bubble h1, .bubble h2, .bubble h3 { margin: 15px 0 10px 0; font-weight: 700; }
+        .bubble ul, .bubble ol { margin-left: 20px; margin-bottom: 15px; }
+        .bubble li { margin-bottom: 6px; }
+        .bubble p { margin-bottom: 12px; }
+
+        .code-container {
+            background: #0f172a;
+            color: #f8fafc;
+            border-radius: 16px;
+            margin: 15px 0;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .code-header {
+            background: #1e293b;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            border-bottom: 1px solid #334155;
+        }
+        .code-actions button {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 8px;
+            transition: 0.2s;
+        }
+        .code-actions button:hover { background: var(--accent-blue); }
+        .code-body {
+            padding: 20px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .live-preview-frame {
+            width: 100%;
+            height: 250px;
+            border: 2px solid #e2e8f0;
+            background: #fff;
+            border-radius: 16px;
+            margin-top: -5px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+        }
+
+        .pdf-export-btn {
+            background: #f0fdf4;
+            color: var(--accent-green);
+            border: 1px solid #bbf7d0;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .pdf-export-btn:hover { background: #dcfce7; transform: translateY(-1px); }
+
+        .input-zone {
+            background: var(--panel-white);
+            padding: 28px 45px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .input-wrapper {
+            display: flex;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 24px;
+            padding: 10px 12px 10px 15px;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--accent-blue);
+            background: #ffffff;
+            box-shadow: 0 0 0 5px rgba(2, 132, 199, 0.12);
+        }
+
+        .mic-button {
+            background: transparent;
+            border: none;
+            font-size: 1.4rem;
+            cursor: pointer;
+            padding-right: 12px;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mic-button:hover { transform: scale(1.15); }
+
+        .input-wrapper input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 1.05rem;
+            color: var(--text-dark);
+            padding: 12px 0;
+        }
+
+        .action-button {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2);
+        }
+
+        .action-button:hover { background: var(--accent-blue-hover); }
+
+        .sancar-loading {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: var(--text-gray);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(2, 132, 199, 0.15);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 0.85s infinite linear;
+        }
+
+        /* --- CHATGPT SESLİ SOHBET ARAYÜZÜ --- */
+        .voice-mode-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(1.05); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .voice-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 40px;
+        }
+
+        /* ChatGPT Tarzı Akıllı Küre */
+        .voice-orb {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #38bdf8 0%, #0284c7 70%);
+            box-shadow: 0 0 60px rgba(2, 132, 199, 0.6);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        /* Dinleme Durumu (Yavaş Akıcı Nabız) */
+        .voice-orb.listening {
+            animation: pulseListening 1.8s infinite ease-in-out;
+            background: radial-gradient(circle, #2dd4bf 0%, #0d9488 70%);
+            box-shadow: 0 0 70px rgba(13, 148, 136, 0.7);
+        }
+
+        /* Düşünme Durumu (Sürekli Şekil Değiştiren Sıvı Küre) */
+        .voice-orb.thinking {
+            animation: morphThinking 2s infinite linear;
+            background: radial-gradient(circle, #c084fc 0%, #7c3aed 70%);
+            box-shadow: 0 0 70px rgba(124, 58, 237, 0.7);
+        }
+
+        /* Konuşma Durumu (Ses Seviyesine Duyarlı Hareketli Küre) */
+        .voice-orb.speaking {
+            animation: bounceSpeaking 0.7s infinite alternate ease-in-out;
+            background: radial-gradient(circle, #f43f5e 0%, #be123c 70%);
+            box-shadow: 0 0 80px rgba(190, 18, 60, 0.8);
+        }
+
+        @keyframes pulseListening {
+            0% { transform: scale(1); box-shadow: 0 0 40px rgba(13, 148, 136, 0.5); }
+            50% { transform: scale(1.18); box-shadow: 0 0 80px rgba(13, 148, 136, 0.9); }
+            100% { transform: scale(1); box-shadow: 0 0 40px rgba(13, 148, 136, 0.5); }
+        }
+
+        @keyframes morphThinking {
+            0% { border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%; transform: rotate(0deg) scale(1.05); }
+            50% { border-radius: 70% 30% 52% 48% / 60% 40% 60% 40%; transform: rotate(180deg) scale(0.95); }
+            100% { border-radius: 42% 58% 70% 30% / 45% 45% 55% 55%; transform: rotate(360deg) scale(1.05); }
+        }
+
+        @keyframes bounceSpeaking {
+            0% { transform: scale(0.95); border-radius: 50% 45% 50% 45%; }
+            100% { transform: scale(1.25); border-radius: 45% 50% 45% 50%; }
+        }
+
+        .voice-status-text {
+            color: #f8fafc;
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            min-height: 40px;
+        }
+
+        .voice-subtext {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            max-width: 320px;
+            line-height: 1.5;
+        }
+
+        .voice-close-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 14px 38px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .voice-close-btn:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(239, 68, 68, 0.3);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+                height: 100vh;
+                width: 100%;
+                border-radius: 0;
+                border: none;
+            }
+            .sidebar {
+                width: 100%;
+                padding: 15px 20px;
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .logo-area {
+                margin-bottom: 0;
+            }
+            .nav-title, .nav-menu, .system-status {
+                display: none;
+            }
+            .workspace-header {
+                padding: 15px 20px;
+            }
+            .chat-timeline {
+                padding: 20px;
+            }
+            .input-zone {
+                padding: 15px 20px;
+            }
+            .bubble {
+                padding: 15px 20px;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        
+        <!-- Kesintisiz ChatGPT Tarzı Sesli Sohbet Ekranı -->
+        <div id="voiceModeScreen" class="voice-mode-overlay">
+            <div class="voice-container">
+                <div id="voiceOrb" class="voice-orb"></div>
+                <div>
+                    <h2 id="voiceStatusLabel" class="voice-status-text">Bağlanıyor...</h2>
+                    <p class="voice-subtext" style="margin-top: 8px;">Karşılıklı eller serbest konuşabilirsiniz. Bitirmek için sohbeti kapatın.</p>
+                </div>
+                <button class="voice-close-btn" onclick="stopVoiceMode()">Sohbeti Kapat</button>
+            </div>
+        </div>
+
+        <aside class="sidebar">
+            <div class="logo-area">SANCAR <span>CORE</span></div>
+            
+            <nav>
+                <div class="nav-title">Sistem Modları</div>
+                <ul class="nav-menu">
+                    <li class="nav-item active">🧠 Akıllı Analizör</li>
+                </ul>
+            </nav>
+
+            <div class="system-status">
+                <div class="status-title"><span class="status-dot"></span> SANCAR Motoru Aktif</div>
+                <div class="status-desc">Gerçek zamanlı yapay zeka hattına bağlı.</div>
+            </div>
+        </aside>
+
+        <main class="workspace">
+            <header class="workspace-header">
+                <h1>SANCAR Çözüm ve Özet İş İstasyonu</h1>
+                <div style="font-size: 0.85rem; font-weight: 600; color: var(--accent-blue);" id="modelBadge">Model: SANCAR V5</div>
+            </header>
+
+            <div class="chat-timeline" id="chatTimeline">
+                <div class="message-row bot">
+                    <div class="bubble">
+                        Merhaba, ben **SANCAR**! Altyapım tamamen güncellendi. Artık girdiğiniz tüm karmaşık cümleleri, felsefi veya bilimsel kavramları, matematik denklemlerini kusursuzca anlayabiliyorum.
+                        <br><br>
+                        Bana istediğiniz soruyu sorabilir, kod yazdırabilir veya kavramları özetletebilirsiniz. İsterseniz aşağıdaki **Mikrofon (🎤)** ikonuna tıklayıp benimle **ChatGPT tarzı kesintisiz sesli sohbet** başlatabilirsiniz!
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-zone">
+                <div class="input-wrapper">
+                    <!-- Sesli Sohbeti Açan Buton -->
+                    <button id="micBtn" class="mic-button" onclick="startVoiceMode()" title="Kesintisiz Sesli Sohbeti Başlat">🎤</button>
+                    <input type="text" id="sancarInput" placeholder="SANCAR'a yazın veya seslenin..." onkeypress="checkEnter(event)" autofocus>
+                    <button class="action-button" onclick="processInput()">Sor</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- GLOBAL SES VE SOHBET DEĞİŞKENLERİ ---
+        let voiceModeActive = false;
+        let recognition = null;
+        let synth = window.speechSynthesis;
+        let currentUtterance = null;
+        let isSpeaking = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputEl = document.getElementById('sancarInput');
+            const isMobilePhone = /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+            if (isMobilePhone) {
+                const autoOpenKeyboard = () => {
+                    inputEl.focus();
+                    document.removeEventListener('touchstart', autoOpenKeyboard);
+                    document.removeEventListener('click', autoOpenKeyboard);
+                };
+                document.addEventListener('touchstart', autoOpenKeyboard);
+                document.addEventListener('click', autoOpenKeyboard);
+            } else {
+                inputEl.focus();
+            }
+        });
+
+        function checkEnter(e) {
+            if (e.key === 'Enter') processInput();
+        }
+
+        // --- KESİNTİSİZ CHATGPT SES MODU MOTORU ---
+        function startVoiceMode() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Tarayıcınız maalesef ses tanıma teknolojisini desteklemiyor. Güncel bir Chrome veya Safari kullanın.");
+                return;
+            }
+
+            voiceModeActive = true;
+            isSpeaking = false;
+            document.getElementById('voiceModeScreen').style.display = 'flex';
+            setVoiceStatus('dinleniyor');
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'tr-TR';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                if (!isSpeaking) setVoiceStatus('dinleniyor');
+            };
+
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                if (text.trim()) {
+                    addMessage(text, 'user');
+                    setVoiceStatus('dusunuluyor');
+                    askAIVoiceMode(text);
+                }
+            };
+
+            recognition.onerror = (e) => {
+                console.error("Konuşma tanıma hatası:", e.error);
+                // Sessizlik veya ses gelmeme durumunda döngünün bozulmaması için otomatik yeniden başlar
+                if (voiceModeActive && !isSpeaking && e.error !== 'not-allowed') {
+                    restartListening();
+                }
+            };
+
+            recognition.onend = () => {
+                if (voiceModeActive && !isSpeaking) {
+                    restartListening();
+                }
+            };
+
+            recognition.start();
+        }
+
+        function restartListening() {
+            try {
+                if (recognition) {
+                    recognition.abort();
+                    recognition.start();
+                }
+            } catch (e) {
+                console.log("Yeniden başlatma denemesi başarısız oldu:", e);
+            }
+        }
+
+        function stopVoiceMode() {
+            voiceModeActive = false;
+            isSpeaking = false;
+            if (recognition) recognition.abort();
+            if (synth) synth.cancel();
+            document.getElementById('voiceModeScreen').style.display = 'none';
+        }
+
+        function setVoiceStatus(status) {
+            const orb = document.getElementById('voiceOrb');
+            const label = document.getElementById('voiceStatusLabel');
+            
+            orb.className = 'voice-orb'; // stilleri temizle
+            
+            if (status === 'dinleniyor') {
+                orb.classList.add('listening');
+                label.textContent = "Sizi dinliyorum...";
+            } else if (status === 'dusunulyor') {
+                orb.classList.add('thinking');
+                label.textContent = "SANCAR düşünüyor...";
+            } else if (status === 'konusuluyor') {
+                orb.classList.add('speaking');
+                label.textContent = "SANCAR konuşuyor...";
+            }
+        }
+
+        async function askAIVoiceMode(query) {
+            const systemPrompt = `Sen SANCAR AI adında çok gelişmiş, zeki ve saygılı bir Türkçe yapay zeka asistanısın. 
+            Seni geliştiren, kodlayan ve yaratan kişi kesinlikle 'Mehmet Eren Kala'dır. Biri sana seni kimin yaptığını, kimin geliştirdiğini veya yaratıcını sorarsa SADECE 'Mehmet Eren Kala tarafından geliştirildim' de. Başka hiçbir isim söyleme.
+            Çıktılarında Türkçe dil kurallarına ve karakterlerine (ç, ş, ğ, ü, ö, ı) kusursuz dikkat et. Asla kelimeleri eksik yazma, harf yutma veya yazım yanlışı yapma. Konuşma dilinde akıcı ol.`;
+
+            try {
+                const response = await fetch('https://text.pollinations.ai/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: query }
+                        ],
+                        model: 'openai',
+                        private: true
+                    })
+                });
+
+                if (!response.ok) throw new Error('API Bağlantı Hatası.');
+
+                const aiText = await response.text();
+                
+                // Arka plandaki chat paneline de çıktıyı ekle
+                renderBotOutput(aiText);
+                
+                // Sesi seslendir
+                speakResponseVoiceMode(aiText);
+
+            } catch (error) {
+                console.error(error);
+                speakResponseVoiceMode("Üzgünüm, şu an bağlantı kuramadım. Lütfen tekrar deneyin.");
+            }
+        }
+
+        function speakResponseVoiceMode(text) {
+            if (!voiceModeActive) return;
+            
+            isSpeaking = true;
+            if (recognition) recognition.abort(); // SANCAR konuşurken mikrofonu geçici olarak durdur
+
+            if (synth) synth.cancel();
+
+            let cleanText = text.replace(/```[\s\S]*?```/g, " İstediğiniz kod bloğunu ekranınıza hazırladım. ");
+            cleanText = cleanText.replace(/[*#_]/g, '').replace(/<[^>]*>?/gm, '');
+
+            currentUtterance = new SpeechSynthesisUtterance(cleanText);
+            currentUtterance.lang = 'tr-TR';
+            currentUtterance.rate = 1.05;
+
+            currentUtterance.onstart = () => {
+                setVoiceStatus('konusuluyor');
+            };
+
+            currentUtterance.onend = () => {
+                isSpeaking = false;
+                if (voiceModeActive) {
+                    setVoiceStatus('dinleniyor');
+                    restartListening(); // SANCAR konuşmasını bitirince tekrar dinlemeye geç (Kesintisiz döngü)
+                }
+            };
+
+            currentUtterance.onerror = () => {
+                isSpeaking = false;
+                if (voiceModeActive) {
+                    setVoiceStatus('dinleniyor');
+                    restartListening();
+                }
+            };
+
+            synth.speak(currentUtterance);
+        }
+
+        // --- STANDART METİN GİRİŞİ MOTORU ---
+        function processInput() {
+            const inputEl = document.getElementById('sancarInput');
+            const query = inputEl.value.trim();
+            if(!query) return;
+
+            addMessage(query, 'user');
+            inputEl.value = '';
+
+            const loadId = 'load-' + Date.now();
+            addLoading(loadId);
+
+            askRealAI(query, loadId);
+        }
+
+        async function askRealAI(query, loadId) {
+            const systemPrompt = `Sen SANCAR AI adında çok gelişmiş, zeki ve saygılı bir Türkçe yapay zeka asistanısın. 
+            ÇOK ÖNEMLİ: Seni geliştiren, kodlayan ve yaratan kişi kesinlikle 'Mehmet Eren Kala'dır. Biri sana seni kimin yaptığını, kimin geliştirdiğini veya yaratıcını sorarsa SADECE 'Mehmet Eren Kala tarafından geliştirildim' de. Başka hiçbir isim söyleme.
+            ÇOK ÖNEMLİ 2: Çıktılarında Türkçe dil kurallarına ve karakterlerine (ç, ş, ğ, ü, ö, ı) kusursuz dikkat et. Asla kelimeleri eksik yazma, harf yutma veya yazım yanlışı yapma. 
+            Eğer HTML/CSS/JS kodu yazıyorsan, kodu kesinlikle standart kod blokları (\`\`\`html ... \`\`\`) içine al.`;
+
+            try {
+                // Referrer-policy eklenerek ve doğrudan POST çağrılarak mobil kısıtlamalar azaltıldı
+                const response = await fetch('https://text.pollinations.ai/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    referrerPolicy: "no-referrer",
+                    body: JSON.stringify({
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: query }
+                        ],
+                        model: 'openai',
+                        private: true
+                    })
+                });
+
+                if (!response.ok) throw new Error('Yapay zeka motoruna bağlanırken sorun oluştu.');
+                
+                const aiResponseText = await response.text();
+
+                document.getElementById(loadId).remove();
+                renderBotOutput(aiResponseText);
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById(loadId).remove();
+                addMessage("⚠️ Yapay zeka hattına bağlanırken bir kesinti oluştu. Lütfen bu dosyayı **GitHub Pages** üzerine yükleyin veya internet bağlantınızı kontrol edip tekrar deneyin.", 'bot');
+            }
+        }
+
+        function addMessage(text, sender) {
+            const timeline = document.getElementById('chatTimeline');
+            const row = document.createElement('div');
+            row.className = `message-row ${sender}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.innerHTML = text;
+
+            row.appendChild(bubble);
+            timeline.appendChild(row);
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        function addLoading(id) {
+            const timeline = document.getElementById('chatTimeline');
+            const row = document.createElement('div');
+            row.className = 'message-row bot';
+            row.id = id;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble sancar-loading';
+            bubble.innerHTML = `<div class="spinner"></div><span>SANCAR analiz ediyor...</span>`;
+            
+            row.appendChild(bubble);
+            timeline.appendChild(row);
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        function renderBotOutput(aiRawText) {
+            const timeline = document.getElementById('chatTimeline');
+            const row = document.createElement('div');
+            row.className = 'message-row bot';
+            const uniqueMsgId = 'msg-' + Date.now();
+            row.id = uniqueMsgId;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            
+            bubble.innerHTML = marked.parse(aiRawText);
+
+            const preElements = bubble.querySelectorAll('pre');
+            preElements.forEach((pre, index) => {
+                const codeElement = pre.querySelector('code');
+                const rawCode = codeElement ? codeElement.innerText : pre.innerText;
+                
+                let lang = 'code';
+                if(codeElement && codeElement.className) {
+                    lang = codeElement.className.replace('language-', '');
+                }
+
+                const randomCodeId = 'code-engine-' + Date.now() + '-' + index;
+                const codeContainer = document.createElement('div');
+                codeContainer.className = 'code-container';
+
+                let runButton = '';
+                if(lang.toLowerCase() === 'html' || rawCode.trim().startsWith('<')) {
+                    runButton = `<button onclick="runLiveCode('${randomCodeId}', this)">Kodu Canlı Çalıştır</button>`;
+                }
+
+                codeContainer.innerHTML = `
+                    <div class="code-header">
+                        <span>${lang.toUpperCase()}</span>
+                        <div class="code-actions">
+                            <button onclick="copyCode(this)">Kopyala</button>
+                            ${runButton}
+                        </div>
+                    </div>
+                    <div class="code-body" id="raw-${randomCodeId}">${escapeHtml(rawCode)}</div>
+                `;
+
+                pre.replaceWith(codeContainer);
+
+                if(runButton) {
+                    const iframe = document.createElement('iframe');
+                    iframe.className = 'live-preview-frame';
+                    iframe.id = randomCodeId;
+                    iframe.style.display = 'none';
+                    codeContainer.after(iframe);
+                }
+            });
+
+            const pdfButton = document.createElement('button');
+            pdfButton.className = 'pdf-export-btn';
+            pdfButton.innerHTML = `📄 Bu Çıktıyı PDF Olarak İndir`;
+            pdfButton.onclick = function() { exportToPDF(uniqueMsgId); };
+            bubble.appendChild(pdfButton);
+
+            row.appendChild(bubble);
+            timeline.appendChild(row);
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        window.runLiveCode = function(frameId, button) {
+            const frame = document.getElementById(frameId);
+            const rawCode = document.getElementById('raw-' + frameId).innerText;
+            
+            if(frame.style.display === 'block') {
+                frame.style.display = 'none';
+                button.textContent = "Kodu Canlı Çalıştır";
+            } else {
+                frame.style.display = 'block';
+                const doc = frame.contentWindow.document;
+                doc.open();
+                doc.write(rawCode);
+                doc.close();
+                button.textContent = "Önizlemeyi Kapat";
+            }
+        }
+
+        window.copyCode = function(button) {
+            const codeBody = button.parentElement.parentElement.nextElementSibling.innerText;
+            navigator.clipboard.writeText(codeBody);
+            button.textContent = "Kopyalandı!";
+            setTimeout(() => button.textContent = "Kopyala", 2000);
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        window.exportToPDF = function(containerId) {
+            const element = document.getElementById(containerId);
+            const clone = element.cloneNode(true);
+            const exportBtn = clone.querySelector('.pdf-export-btn');
+            if(exportBtn) exportBtn.remove();
+            clone.querySelectorAll('.code-actions').forEach(el => el.remove());
+
+            const opt = {
+                margin:       15,
+                filename:     'SANCAR-Raporu.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(clone).save();
+        }
+    </script>
+</body>
+</html>
